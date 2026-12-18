@@ -1,13 +1,14 @@
 package config
 
 import (
-	"database/sql"
+	"context"
 	"fmt"
+	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func ConnectDB(cfg *Config) (*sql.DB, error) {
+func NewPostgresPool(cfg *Config) (*pgxpool.Pool, error) {
 
 	dsn := fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
@@ -19,16 +20,18 @@ func ConnectDB(cfg *Config) (*sql.DB, error) {
 		cfg.DBSSLMode,
 	)
 
-	db, err := sql.Open("pgx", dsn)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return nil, err
 	}
 
-	err = db.Ping()
-	if err != nil {
-		db.Close()
+	if err := pool.Ping(ctx); err != nil {
+		pool.Close()
 		return nil, err
 	}
 
-	return db, nil
+	return pool, nil
 }
