@@ -1,6 +1,7 @@
 package category
 
 import (
+	"errors"
 	"inventory/internal/helper"
 	"log"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
 
 var validate = validator.New()
@@ -104,4 +106,60 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, category)
+}
+
+func (h *Handler) Update(c *gin.Context) {
+
+	id, err := uuid.Parse(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid category ID",
+		})
+
+		return
+	}
+
+	var req UpdateCategoryRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid request body",
+		})
+
+		return
+	}
+
+	if err := validate.Struct(req); err != nil {
+		errors := helper.ValidationErrors(err)
+
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":  "validation failed",
+			"fields": errors,
+		})
+
+		return
+	}
+
+	category, err := h.service.Update(c.Request.Context(), id.String(), req)
+
+	if err != nil {
+		if errors.Is(err, ErrCategoryNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "category not found",
+			})
+
+			return
+		}
+
+		log.Println("update error:", err)
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "internal server error",
+		})
+
+		return
+	}
+
+	c.JSON(http.StatusOK, category)
 }

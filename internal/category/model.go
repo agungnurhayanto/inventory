@@ -20,3 +20,10 @@ type CreateCategoryRequest struct {
 	Name      string `json:"name" validate:"required,min=3,max=1000"`
 	Deskripsi string `json:"description" validate:"required,min=3,max=1000"`
 }
+
+type UpdateCategoryRequest struct {
+	ID        uuid.UUID `json: "id"`
+	Kode      string    `json:"code" validate:"required,min=3,max=100"`
+	Name      string    `json:"name" validate:"required,min=3,max=1000"`
+	Deskripsi string    `json:"description" validate:"required,min=3,max=1000"`
+}

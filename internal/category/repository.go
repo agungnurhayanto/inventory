@@ -2,9 +2,13 @@ package category
 
 import (
 	"context"
+	"errors"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+var ErrCategoryNotFound = errors.New("category not found")
 
 type Repository struct {
 	db *pgxpool.Pool
@@ -78,6 +82,38 @@ func (r *Repository) Create(ctx context.Context, req CreateCategoryRequest) (*Ca
 	)
 
 	if err != nil {
+		return nil, err
+	}
+
+	return &c, nil
+
+}
+
+func (r *Repository) Update(ctx context.Context, id string, req UpdateCategoryRequest) (*Category, error) {
+
+	query := `UPDATE categories SET code = $1, name = $2, description = $3, updated_at = now() WHERE id = $4 RETURNING id, code, name, description`
+
+	var c Category
+
+	err := r.db.QueryRow(
+		ctx,
+		query,
+		req.Kode,
+		req.Name,
+		req.Deskripsi,
+		id,
+	).Scan(
+		&c.ID,
+		&c.Kode,
+		&c.Name,
+		&c.Deskripsi,
+	)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrCategoryNotFound
+		}
+
 		return nil, err
 	}
 

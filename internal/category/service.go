@@ -19,3 +19,7 @@ func (s *Service) GetAll(ctx context.Context, limit int, offset int) ([]Category
 func (s *Service) Create(ctx context.Context, req CreateCategoryRequest) (*Category, error) {
 	return s.repo.Create(ctx, req)
 }
+
+func (s *Service) Update(ctx context.Context, id string, req UpdateCategoryRequest) (*Category, error) {
+	return s.repo.Update(ctx, id, req)
+}
