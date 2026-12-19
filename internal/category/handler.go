@@ -1,12 +1,16 @@
 package category
 
 import (
+	"inventory/internal/helper"
 	"log"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
+
+var validate = validator.New()
 
 type Handler struct {
 	service *Service
@@ -64,4 +68,40 @@ func (h *Handler) GetAll(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, categories)
+}
+
+func (h *Handler) Create(c *gin.Context) {
+	var req CreateCategoryRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid request body",
+		})
+
+		return
+	}
+
+	if err := validate.Struct(req); err != nil {
+		errors := helper.ValidationErrors(err)
+
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":  "validation failed",
+			"fields": errors,
+		})
+
+		return
+	}
+
+	category, err := h.service.Create(c.Request.Context(), req)
+
+	if err != nil {
+		log.Println("Create error:", err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "internal server error",
+		})
+
+		return
+	}
+
+	c.JSON(http.StatusCreated, category)
 }

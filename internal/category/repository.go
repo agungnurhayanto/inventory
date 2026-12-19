@@ -55,3 +55,32 @@ func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Cate
 
 	return categories, nil
 }
+
+func (r *Repository) Create(ctx context.Context, req CreateCategoryRequest) (*Category, error) {
+
+	query := `INSERT INTO categories(code, name, description) VALUES($1, $2, $3) RETURNING id, code, name, description, created_at, updated_at`
+
+	var c Category
+
+	err := r.db.QueryRow(
+		ctx,
+		query,
+		req.Kode,
+		req.Name,
+		req.Deskripsi,
+	).Scan(
+		&c.ID,
+		&c.Kode,
+		&c.Name,
+		&c.Deskripsi,
+		&c.CreatedAt,
+		&c.UpdatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &c, nil
+
+}
