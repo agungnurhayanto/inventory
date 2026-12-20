@@ -163,3 +163,41 @@ func (h *Handler) Update(c *gin.Context) {
 
 	c.JSON(http.StatusOK, category)
 }
+
+func (h *Handler) GetByID(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid category ID",
+		})
+
+		return
+	}
+
+	category, err := h.service.GetByID(
+		c.Request.Context(),
+		id.String(),
+	)
+
+	if err != nil {
+		if errors.Is(err, ErrCategoryNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "category not founds",
+			})
+
+			return
+		}
+
+		log.Println("GetByID error:", err)
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "internal server error",
+		})
+
+		return
+	}
+
+	c.JSON(http.StatusOK, category)
+
+}

@@ -23,3 +23,7 @@ func (s *Service) Create(ctx context.Context, req CreateCategoryRequest) (*Categ
 func (s *Service) Update(ctx context.Context, id string, req UpdateCategoryRequest) (*Category, error) {
 	return s.repo.Update(ctx, id, req)
 }
+
+func (s *Service) GetByID(ctx context.Context, id string) (*Category, error) {
+	return s.repo.FindByID(ctx, id)
+}

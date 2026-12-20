@@ -120,3 +120,41 @@ func (r *Repository) Update(ctx context.Context, id string, req UpdateCategoryRe
 	return &c, nil
 
 }
+
+func (r *Repository) FindByID(ctx context.Context, id string) (*Category, error) {
+	query := `SELECT id, code, name, description FROM categories WHERE id = $1`
+
+	var c Category
+
+	err := r.db.QueryRow(ctx, query, id).Scan(
+		&c.ID,
+		&c.Kode,
+		&c.Name,
+		&c.Deskripsi,
+	)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrCategoryNotFound
+		}
+
+		return nil, err
+	}
+
+	return &c, nil
+}
+
+func (r *Repository) Delete(ctx context.Context, id string) error {
+	query := `UPDATE categories SET is_active = FALSE, updated_at = NOW() WHERE id=$1::uuid`
+
+	result, err := r.db.Exec(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrCategoryNotFound
+	}
+
+	return err
+}
