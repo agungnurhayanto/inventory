@@ -27,3 +27,7 @@ func (s *Service) Update(ctx context.Context, id string, req UpdateCategoryReque
 func (s *Service) GetByID(ctx context.Context, id string) (*Category, error) {
 	return s.repo.FindByID(ctx, id)
 }
+
+func (s *Service) Delete(ctx context.Context, id string) error {
+	return s.repo.Delete(ctx, id)
+}

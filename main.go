@@ -47,6 +47,7 @@ func main() {
 	router.POST("/categories", categoryHandler.Create)
 	router.PUT("/categories/:id", categoryHandler.Update)
 	router.GET("/categories/:id", categoryHandler.GetByID)
+	router.DELETE("/categories/:id", categoryHandler.Delete)
 
 	// RUN SERVER
 	if err := router.Run(":8080"); err != nil {

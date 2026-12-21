@@ -22,7 +22,7 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 
 func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Category, error) {
 
-	query := `SELECT id, code, name, description, created_at, updated_at FROM categories ORDER BY created_at DESC LIMIT $1 OFFSET $2`
+	query := `SELECT id, code, name, description, created_at, updated_at FROM categories WHERE is_active = TRUE ORDER BY created_at DESC LIMIT $1 OFFSET $2`
 
 	rows, err := r.db.Query(ctx, query, limit, offset)
 	if err != nil {
@@ -62,7 +62,7 @@ func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Cate
 
 func (r *Repository) Create(ctx context.Context, req CreateCategoryRequest) (*Category, error) {
 
-	query := `INSERT INTO categories(code, name, description) VALUES($1, $2, $3) RETURNING id, code, name, description, created_at, updated_at`
+	query := `INSERT INTO categories(code, name, description) VALUES($1, $2, $3) RETURNING id, code, name, description, created_at, updated_at, is_active`
 
 	var c Category
 
@@ -91,7 +91,7 @@ func (r *Repository) Create(ctx context.Context, req CreateCategoryRequest) (*Ca
 
 func (r *Repository) Update(ctx context.Context, id string, req UpdateCategoryRequest) (*Category, error) {
 
-	query := `UPDATE categories SET code = $1, name = $2, description = $3, updated_at = now() WHERE id = $4 RETURNING id, code, name, description`
+	query := `UPDATE categories SET code = $1, name = $2, description = $3, updated_at = now() WHERE id = $4 RETURNING id, code, name, description, is_active`
 
 	var c Category
 

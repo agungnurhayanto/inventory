@@ -201,3 +201,40 @@ func (h *Handler) GetByID(c *gin.Context) {
 	c.JSON(http.StatusOK, category)
 
 }
+
+func (h *Handler) Delete(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid Category ID",
+		})
+
+		return
+	}
+
+	err = h.service.Delete(c.Request.Context(), id.String())
+
+	if err != nil {
+		if errors.Is(err, ErrCategoryNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "category not found",
+			})
+
+			return
+		}
+
+		log.Println("Delete error:", err)
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "internal server error",
+		})
+
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Category delete successfully",
+	})
+
+}
