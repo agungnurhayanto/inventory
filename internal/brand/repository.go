@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -58,4 +59,49 @@ func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Bran
 
 	return brands, nil
 
+}
+
+func (r *Repository) FindByID(ctx context.Context, id string) (*Brand, error) {
+	query := `SELECT id, code, name FROM brands WHERE id = $1`
+
+	var b Brand
+
+	err := r.db.QueryRow(ctx, query, id).Scan(
+		&b.ID,
+		&b.Kode,
+		&b.Name,
+	)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrBrandNotFound
+		}
+
+		return nil, err
+	}
+
+	return &b, nil
+}
+
+func (r *Repository) Create(ctx context.Context, req CreateBrandRequest) (*Brand, error) {
+	query := `INSERT INTO brands(code, name) VALUES($1, $2) RETURNING id, code, name`
+
+	var b Brand
+
+	err := r.db.QueryRow(
+		ctx,
+		query,
+		req.Kode,
+		req.Name,
+	).Scan(
+		&b.ID,
+		&b.Kode,
+		&b.Name,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &b, nil
 }

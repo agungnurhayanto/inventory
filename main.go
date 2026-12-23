@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"inventory/config"
+	"inventory/internal/brand"
 	"inventory/internal/category"
 
 	"github.com/gin-gonic/gin"
@@ -32,6 +33,10 @@ func main() {
 	categoryService := category.NewService(categoryRepo)
 	categoryHandler := category.NewHandler(categoryService)
 
+	brandRepo := brand.NewRepository(pool)
+	brandService := brand.NewService(brandRepo)
+	brandHandler := brand.NewHandler(brandService)
+
 	// ROUTER
 	router := gin.Default()
 
@@ -48,6 +53,9 @@ func main() {
 	router.PUT("/categories/:id", categoryHandler.Update)
 	router.GET("/categories/:id", categoryHandler.GetByID)
 	router.DELETE("/categories/:id", categoryHandler.Delete)
+
+	router.GET("/brands", brandHandler.GetAll)
+	router.POST("/brands", brandHandler.Create)
 
 	// RUN SERVER
 	if err := router.Run(":8080"); err != nil {
