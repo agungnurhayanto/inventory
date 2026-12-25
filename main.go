@@ -56,6 +56,9 @@ func main() {
 
 	router.GET("/brands", brandHandler.GetAll)
 	router.POST("/brands", brandHandler.Create)
+	router.GET("/brands/:id", brandHandler.GetByID)
+	router.PUT("/brands/:id", brandHandler.Update)
+	router.DELETE("/brands/:id", brandHandler.Delete)
 
 	// RUN SERVER
 	if err := router.Run(":8080"); err != nil {

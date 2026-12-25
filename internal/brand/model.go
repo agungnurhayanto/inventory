@@ -10,6 +10,7 @@ type Brand struct {
 	ID        uuid.UUID `json: "id"`
 	Kode      string    `json: "code"`
 	Name      string    `json:"name"`
+	IsActive  bool      `json:"is_active"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }

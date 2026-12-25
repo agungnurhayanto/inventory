@@ -21,7 +21,7 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 }
 
 func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Brand, error) {
-	query := `SELECT id, code, name, created_at, updated_at FROM brands ORDER BY created_at DESC LIMIT $1 OFFSET $2`
+	query := `SELECT id, code, name, is_active, created_at, updated_at FROM brands ORDER BY created_at DESC LIMIT $1 OFFSET $2`
 
 	rows, err := r.db.Query(ctx, query, limit, offset)
 
@@ -40,6 +40,7 @@ func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Bran
 			&b.ID,
 			&b.Kode,
 			&b.Name,
+			&b.IsActive,
 			&b.CreatedAt,
 			&b.UpdatedAt,
 		)
@@ -62,7 +63,7 @@ func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Bran
 }
 
 func (r *Repository) FindByID(ctx context.Context, id string) (*Brand, error) {
-	query := `SELECT id, code, name FROM brands WHERE id = $1`
+	query := `SELECT id, code, is_active name FROM brands WHERE id = $1`
 
 	var b Brand
 
@@ -70,6 +71,7 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*Brand, error) {
 		&b.ID,
 		&b.Kode,
 		&b.Name,
+		&b.IsActive,
 	)
 
 	if err != nil {
@@ -104,4 +106,47 @@ func (r *Repository) Create(ctx context.Context, req CreateBrandRequest) (*Brand
 	}
 
 	return &b, nil
+}
+
+func (r *Repository) Update(ctx context.Context, id string, req UpdateBrandRequest) (*Brand, error) {
+	query := `UPDATE brands SET code = $1, name = $2, updated_at = now() WHERE id = $3 RETURNING id, code, name`
+
+	var b Brand
+
+	err := r.db.QueryRow(
+		ctx,
+		query,
+		req.Kode,
+		req.Name,
+		id,
+	).Scan(
+		&b.ID,
+		&b.Kode,
+		&b.Name,
+	)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrBrandNotFound
+		}
+
+		return nil, err
+	}
+
+	return &b, nil
+}
+
+func (r *Repository) Delete(ctx context.Context, id string) error {
+	query := `UPDATE brands SET is_active = FALSE, updated_at = NOW() WHERE id=$1::uuid`
+
+	result, err := r.db.Exec(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrBrandNotFound
+	}
+
+	return err
 }
