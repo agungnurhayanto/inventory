@@ -3,7 +3,12 @@ package product
 import (
 	"context"
 	"errors"
+	"inventory/internal/brand"
+	"inventory/internal/category"
+	"inventory/internal/unit"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -20,50 +25,109 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 	}
 }
 
-func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]Product, error) {
-	query := `SELECT id, code, name, brand_id, unit_id, category_id, description, is_active, created_at, updated_at FROM products ORDER BY created_at DESC LIMIT $1 OFFSET $2`
+func (r *Repository) FindAll(ctx context.Context, limit int, offset int) ([]ProductDetail, error) {
+	query := `SELECT p.id, p.code, p.name, p.brand_id, p.unit_id, p.category_id, p.description, p.is_active, p.created_at,p.updated_at, 
+
+	b.id, b.code, b.name,b.is_active, b.created_at, b.updated_at, 
+	u.id, u.code, u.name,u.is_active, u.created_at, u.updated_at,
+	c.id, c.code, c.name,c.description, c.is_active, c.created_at, c.updated_at
+
+	FROM products p 
+	LEFT JOIN brands b ON b.id = p.brand_id 
+	LEFT JOIN units u ON u.id = p.unit_id
+	LEFT JOIN categories c ON c.id = p.category_id  
+
+	ORDER BY p.created_at DESC 
+	LIMIT $1 OFFSET $2 `
 
 	rows, err := r.db.Query(ctx, query, limit, offset)
-
 	if err != nil {
 		return nil, err
 	}
 
 	defer rows.Close()
 
-	var products []Product
-
+	products := make([]ProductDetail, 0)
 	for rows.Next() {
-		var p Product
+		var p ProductDetail
+		var (
+			bID        *uuid.UUID
+			bCode      *string
+			bName      *string
+			bActive    *bool
+			bCreatedAt *time.Time
+			bUpdatedAt *time.Time
+
+			uID        *uuid.UUID
+			uCode      *string
+			uName      *string
+			uActive    *bool
+			uCreatedAt *time.Time
+			uUpdatedAt *time.Time
+
+			cID        *uuid.UUID
+			cCode      *string
+			cName      *string
+			cDeskripsi *string
+			cActive    *bool
+			cCreatedAt *time.Time
+			cUpdatedAt *time.Time
+		)
 
 		err := rows.Scan(
-			&p.ID,
-			&p.Code,
-			&p.Name,
-			&p.BrandID,
-			&p.UnitID,
-			&p.CategoryID,
-			&p.Description,
-			&p.IsActive,
-			&p.CreatedAt,
-			&p.UpdatedAt,
+			&p.ID, &p.Code, &p.Name, &p.BrandID, &p.UnitID, &p.CategoryID,
+			&p.Description, &p.IsActive, &p.CreatedAt, &p.UpdatedAt,
+
+			&bID, &bCode, &bName, &bActive, &bCreatedAt, &bUpdatedAt,
+			&uID, &uCode, &uName, &uActive, &uCreatedAt, &uUpdatedAt,
+			&cID, &cCode, &cName, &cDeskripsi, &cActive, &cCreatedAt, &cUpdatedAt,
 		)
 
 		if err != nil {
 			return nil, err
 		}
 
-		products = append(products, p)
+		if bID != nil {
+			p.Brand = &brand.Brand{
+				ID:        *bID,
+				Kode:      derefString(bCode),
+				Name:      derefString(bName),
+				IsActive:  derefBool(bActive),
+				CreatedAt: derefTime(bCreatedAt),
+				UpdatedAt: derefTime(bUpdatedAt),
+			}
+		}
 
+		if uID != nil {
+			p.Unit = &unit.Unit{
+				ID:        *uID,
+				Kode:      derefString(uCode),
+				Name:      derefString(uName),
+				IsActive:  derefBool(uActive),
+				CreatedAt: derefTime(uCreatedAt),
+				UpdatedAt: derefTime(uUpdatedAt),
+			}
+		}
+
+		if cID != nil {
+			p.Category = &category.Category{
+				ID:        *cID,
+				Kode:      derefString(cCode),
+				Name:      derefString(cName),
+				Deskripsi: derefString(cName),
+				IsActive:  derefBool(cActive),
+				CreatedAt: derefTime(cCreatedAt),
+				UpdatedAt: derefTime(cUpdatedAt),
+			}
+		}
+
+		products = append(products, p)
 	}
 
 	if err := rows.Err(); err != nil {
-
 		return nil, err
 	}
-
 	return products, nil
-
 }
 
 func (r *Repository) Create(

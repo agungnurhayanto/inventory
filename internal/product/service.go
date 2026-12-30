@@ -12,7 +12,7 @@ func NewService(dataRepo *Repository) *Service {
 	}
 }
 
-func (s *Service) GetAll(ctx context.Context, limit int, offset int) ([]Product, error) {
+func (s *Service) GetAll(ctx context.Context, limit int, offset int) ([]ProductDetail, error) {
 	return s.repo.FindAll(ctx, limit, offset)
 }
 
