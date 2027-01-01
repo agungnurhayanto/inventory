@@ -29,5 +29,14 @@ func (s *Service) GetByID(ctx context.Context, id string) (*Category, error) {
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {
+	used, err := s.repo.IsUsed(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if used {
+		return ErrCategoryInUse
+	}
+
 	return s.repo.Delete(ctx, id)
 }

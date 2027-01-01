@@ -9,6 +9,7 @@ import (
 )
 
 var ErrUnitNotFound = errors.New("Unit not found")
+var ErrUnitInUse = errors.New("unit is being used by products")
 
 type Repository struct {
 	db *pgxpool.Pool
@@ -136,6 +137,16 @@ func (r *Repository) Update(ctx context.Context, id string, req UpdateUnitReques
 
 	return &u, nil
 
+}
+
+func (r *Repository) IsUsed(ctx context.Context, id string) (bool, error) {
+	query := `SELECT EXISTS(SELECT 1 FROM products WHERE unit_id = $1)`
+
+	var used bool
+
+	err := r.db.QueryRow(ctx, query, id).Scan(&used)
+
+	return used, err
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {

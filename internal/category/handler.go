@@ -216,6 +216,14 @@ func (h *Handler) Delete(c *gin.Context) {
 	err = h.service.Delete(c.Request.Context(), id.String())
 
 	if err != nil {
+
+		if errors.Is(err, ErrCategoryInUse) {
+			c.JSON(http.StatusConflict, gin.H{
+				"error": "category masih digunakan oleh product",
+			})
+			return
+		}
+
 		if errors.Is(err, ErrCategoryNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
 				"error": "category not found",

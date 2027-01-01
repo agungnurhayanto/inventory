@@ -9,6 +9,7 @@ import (
 )
 
 var ErrCategoryNotFound = errors.New("category not found")
+var ErrCategoryInUse = errors.New("category is being used by products")
 
 type Repository struct {
 	db *pgxpool.Pool
@@ -144,6 +145,16 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*Category, error)
 	}
 
 	return &c, nil
+}
+
+func (r *Repository) IsUsed(ctx context.Context, id string) (bool, error) {
+	query := `SELECT EXISTS(SELECT 1 FROM products WHERE category_id = $1)`
+
+	var used bool
+
+	err := r.db.QueryRow(ctx, query, id).Scan(&used)
+
+	return used, err
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {

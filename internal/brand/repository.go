@@ -9,6 +9,7 @@ import (
 )
 
 var ErrBrandNotFound = errors.New("Brand not found")
+var ErrBrandInUse = errors.New("Brand is being used by products")
 
 type Repository struct {
 	db *pgxpool.Pool
@@ -134,6 +135,16 @@ func (r *Repository) Update(ctx context.Context, id string, req UpdateBrandReque
 	}
 
 	return &b, nil
+}
+
+func (r *Repository) IsUsed(ctx context.Context, id string) (bool, error) {
+	query := `SELECT EXISTS(SELECT 1 FROM products WHERE brand_id = $1)`
+
+	var used bool
+
+	err := r.db.QueryRow(ctx, query, id).Scan(&used)
+
+	return used, err
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {

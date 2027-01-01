@@ -29,5 +29,14 @@ func (s *Service) Update(ctx context.Context, id string, req UpdateBrandRequest)
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {
+	used, err := s.repo.IsUsed(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if used {
+		return ErrBrandInUse
+	}
+
 	return s.repo.Delete(ctx, id)
 }

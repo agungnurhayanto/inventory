@@ -225,6 +225,14 @@ func (h *Handler) Delete(c *gin.Context) {
 	err = h.service.Delete(c.Request.Context(), id.String())
 
 	if err != nil {
+
+		if errors.Is(err, ErrUnitInUse) {
+			c.JSON(http.StatusConflict, gin.H{
+				"error": "unit masih digunakan oleh product",
+			})
+			return
+		}
+
 		if errors.Is(err, ErrUnitNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
 				"error": "Unit not found",

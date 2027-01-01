@@ -210,6 +210,14 @@ func (h *Handler) Delete(c *gin.Context) {
 	err = h.service.Delete(c.Request.Context(), id.String())
 
 	if err != nil {
+
+		if errors.Is(err, ErrBrandInUse) {
+			c.JSON(http.StatusConflict, gin.H{
+				"error": "brand masih digunakan oleh product",
+			})
+			return
+		}
+
 		if errors.Is(err, ErrBrandNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
 				"error": "brand not found",
