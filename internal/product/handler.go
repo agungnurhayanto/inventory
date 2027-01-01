@@ -1,6 +1,7 @@
 package product
 
 import (
+	"errors"
 	"inventory/internal/helper"
 	"log"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
 
 var validate = validator.New()
@@ -73,6 +75,32 @@ func (h *Handler) GetAll(c *gin.Context) {
 	c.JSON(http.StatusOK, product)
 }
 
+func (h *Handler) GetByID(c *gin.Context) {
+
+	id, err := uuid.Parse(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid product ID",
+		})
+
+		return
+	}
+
+	product, err := h.service.GetByID(c.Request.Context(), id.String())
+
+	if err != nil {
+		log.Println("Get By ID error:", err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "internal server error",
+		})
+
+		return
+	}
+
+	c.JSON(http.StatusOK, product)
+}
+
 func (h *Handler) Create(c *gin.Context) {
 	var req CreateProductRequest
 
@@ -105,4 +133,96 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, product)
+}
+
+func (h *Handler) Update(c *gin.Context) {
+
+	id, err := uuid.Parse(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid product ID",
+		})
+
+		return
+	}
+
+	var req UpdateProductRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid request body",
+		})
+		return
+	}
+
+	if err := validate.Struct(req); err != nil {
+		errors := helper.ValidationErrors(err)
+
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":  "validation failed",
+			"fields": errors,
+		})
+
+		return
+	}
+
+	product, err := h.service.Update(c.Request.Context(), id.String(), req)
+
+	if err != nil {
+
+		if errors.Is(err, ErrProductNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "product not found",
+			})
+
+			return
+		}
+
+		log.Println("Update error:", err)
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "internal server error",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, product)
+}
+
+func (h *Handler) Delete(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid Product ID",
+		})
+
+		return
+	}
+
+	err = h.service.Delete(c.Request.Context(), id.String())
+
+	if err != nil {
+		if errors.Is(err, ErrProductNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "Product not found",
+			})
+
+			return
+		}
+
+		log.Println("Delete error:", err)
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "internal server error",
+		})
+
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Product delete successfully",
+	})
+
 }

@@ -81,6 +81,9 @@ func main() {
 	// PRODUCT ROUTES
 	router.GET("/products", productHandler.GetAll)
 	router.POST("/products", productHandler.Create)
+	router.GET("/products/:id", productHandler.GetByID)
+	router.PUT("/products/:id", productHandler.Update)
+	router.DELETE("/products/:id", productHandler.Delete)
 
 	// RUN SERVER
 	if err := router.Run(":8080"); err != nil {
